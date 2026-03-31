@@ -1,0 +1,182 @@
+// Prisma schema for Multi-Tenant Page Builder Platform
+// Database: PostgreSQL
+// Run: npx prisma generate && npx prisma db push
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── User & Auth ───────────────────────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  passwordHash  String?
+  image         String?   // profile avatar URL
+  businessName  String?
+  logo          String?   // Cloudinary URL
+  slug          String    @unique // e.g., "my-restaurant" → /m/my-restaurant
+  bio           String?
+  phone         String?
+  address       String?
+  themeColor    String?   @default("#6366f1") // primary brand color
+  plan          Plan      @default(FREE)
+  role          Role      @default(OWNER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  accounts Account[]
+  sessions Session[]
+  pages    Page[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ─── Pages ─────────────────────────────────────────────────────────────────────
+
+model Page {
+  id          String     @id @default(cuid())
+  userId      String
+  title       String
+  slug        String     // e.g., "lunch-menu" → /m/[userSlug]/lunch-menu
+  description String?
+  coverImage  String?    // Cloudinary URL
+  isPublic    Boolean    @default(true)
+  scheduledAt DateTime?  // if set, only show after this time
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sections Section[]
+
+  @@unique([userId, slug])
+  @@map("pages")
+}
+
+// ─── Sections ──────────────────────────────────────────────────────────────────
+
+model Section {
+  id         String      @id @default(cuid())
+  pageId     String
+  type       SectionType
+  title      String?
+  content    String?     @db.Text  // for text blocks / banners
+  order      Int         @default(0)
+  templateId String?     // reference to a template (not FK, just metadata)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  // Relations
+  page  Page   @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  items Item[]
+
+  @@map("sections")
+}
+
+// ─── Items ─────────────────────────────────────────────────────────────────────
+
+model Item {
+  id          String   @id @default(cuid())
+  sectionId   String
+  name        String
+  description String?
+  price       Float?
+  image       String?  // Cloudinary URL
+  tags        String[] // e.g., ["veg", "spicy", "popular"]
+  isAvailable Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@map("items")
+}
+
+// ─── Templates ─────────────────────────────────────────────────────────────────
+
+model Template {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  category    String   // e.g., "restaurant", "cafe", "services"
+  thumbnail   String?  // Cloudinary URL
+  sectionData Json     // JSON blob: array of sections with items
+  isPublic    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("templates")
+}
+
+// ─── Enums ─────────────────────────────────────────────────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+  OWNER
+  STAFF
+}
+
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum SectionType {
+  CATEGORY    // group of items with a heading
+  TEXT_BLOCK  // rich text / markdown
+  BANNER      // hero image / banner
+  CONTACT     // CTA / contact info
+  GALLERY     // image grid
+}
