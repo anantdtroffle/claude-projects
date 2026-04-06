@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meta Ads Researcher</title>
+  <style>
+    :root {
+      --primary: #1877f2;
+      --primary-dark: #0f5ec7;
+      --success: #22c55e;
+      --error: #ef4444;
+      --warning: #f59e0b;
+      --bg: #f0f2f5;
+      --card: #ffffff;
+      --text: #1c1e21;
+      --muted: #65676b;
+      --border: #dce0e5;
+      --radius: 10px;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    header h1 { font-size: 1.35rem; font-weight: 700; }
+    header span { font-size: 0.85rem; opacity: 0.85; }
+
+    .container {
+      max-width: 960px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label { font-size: 0.875rem; font-weight: 600; color: var(--text); }
+
+    input, select {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus { border-color: var(--primary); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 28px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .status-box {
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-top: 20px;
+      display: none;
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .status-box.show { display: block; }
+    .status-box.pending  { background: #eff6ff; border-left: 4px solid var(--primary); }
+    .status-box.running  { background: #fffbeb; border-left: 4px solid var(--warning); }
+    .status-box.done     { background: #f0fdf4; border-left: 4px solid var(--success); }
+    .status-box.failed   { background: #fef2f2; border-left: 4px solid var(--error); }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid #ccc;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .stat {
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      text-align: center;
+    }
+
+    .stat .value { font-size: 1.6rem; font-weight: 700; color: var(--primary); }
+    .stat .label { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 16px;
+    }
+
+    .preview-table th {
+      background: #f8f9fa;
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid var(--border);
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    .preview-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preview-table tr:hover td { background: #f8f9fa; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: #e7f3ff;
+      color: var(--primary);
+    }
+
+    .sheet-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--success);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+
+    .jobs-list { list-style: none; }
+    .jobs-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .jobs-list li:hover { color: var(--primary); }
+    .jobs-list li:last-child { border-bottom: none; }
+
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot.pending  { background: var(--primary); }
+    .dot.running  { background: var(--warning); }
+    .dot.done     { background: var(--success); }
+    .dot.failed   { background: var(--error); }
+
+    #health-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .health-badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .health-badge.ok  { background: #dcfce7; color: #166534; }
+    .health-badge.err { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
+    <path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/>
+  </svg>
+  <div>
+    <h1>Meta Ads Researcher</h1>
+    <span>Competitor ad intelligence, automated</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Health bar -->
+  <div id="health-bar"></div>
+
+  <!-- Search form -->
+  <div class="card">
+    <h2>New Research Job</h2>
+    <form id="searchForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="type">Search Type</label>
+          <select id="type" name="type">
+            <option value="keyword">Keyword / Category</option>
+            <option value="page">Facebook Page Name</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="country">Country</label>
+          <select id="country" name="country">
+            <option value="US">United States</option>
+            <option value="GB">United Kingdom</option>
+            <option value="CA">Canada</option>
+            <option value="AU">Australia</option>
+            <option value="IN">India</option>
+            <option value="ALL">All Countries</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label for="query" id="queryLabel">Keyword / Category</label>
+          <input
+            type="text"
+            id="query"
+            name="query"
+            placeholder='e.g. "fitness supplements" or "digital marketing agency"'
+            required
+            autocomplete="off"
+          />
+        </div>
+      </div>
+      <br/>
+      <button type="submit" class="btn" id="submitBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        Start Research
+      </button>
+    </form>
+
+    <div class="status-box" id="statusBox"></div>
+  </div>
+
+  <!-- Recent jobs -->
+  <div class="card" id="jobsCard" style="display:none">
+    <h2>Recent Jobs</h2>
+    <ul class="jobs-list" id="jobsList"></ul>
+  </div>
+
+</div>
+
+<script>
+const form = document.getElementById('searchForm');
+const statusBox = document.getElementById('statusBox');
+const submitBtn = document.getElementById('submitBtn');
+const queryInput = document.getElementById('query');
+const typeSelect = document.getElementById('type');
+const queryLabel = document.getElementById('queryLabel');
+
+let pollTimer = null;
+
+// Dynamic label
+typeSelect.addEventListener('change', () => {
+  if (typeSelect.value === 'page') {
+    queryLabel.textContent = 'Facebook Page Name';
+    queryInput.placeholder = 'e.g. "Nike" or "Glossier"';
+  } else {
+    queryLabel.textContent = 'Keyword / Category';
+    queryInput.placeholder = 'e.g. "fitness supplements" or "digital marketing agency"';
+  }
+});
+
+// Health check
+async function checkHealth() {
+  try {
+    const res = await fetch('/api/health');
+    const data = await res.json();
+    const bar = document.getElementById('health-bar');
+    bar.innerHTML = `
+      <span class="health-badge ok">API: Online</span>
+      <span class="health-badge ${data.env.hasMetaToken ? 'ok' : 'err'}">Meta Token: ${data.env.hasMetaToken ? 'Set' : 'Missing'}</span>
+      <span class="health-badge ${data.env.hasApifyToken ? 'ok' : 'err'}">Apify: ${data.env.hasApifyToken ? 'Set' : 'Missing'}</span>
+      <span class="health-badge ${data.env.hasGoogleSheets ? 'ok' : 'err'}">Google Sheets: ${data.env.hasGoogleSheets ? 'Set' : 'Missing'}</span>
+    `;
+  } catch {
+    document.getElementById('health-bar').innerHTML = '<span class="health-badge err">API: Offline</span>';
+  }
+}
+checkHealth();
+
+// Form submit
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (pollTimer) clearInterval(pollTimer);
+
+  const query = queryInput.value.trim();
+  const type = typeSelect.value;
+  const country = document.getElementById('country').value;
+
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<span class="spinner"></span> Starting...';
+
+  showStatus('pending', `Starting research job for <strong>"${escHtml(query)}"</strong>...`);
+
+  try {
+    const res = await fetch('/api/research', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, type, opts: { country } }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to start job');
+
+    showStatus('running', `
+      <strong>Job started:</strong> ${data.jobId}<br/>
+      <span class="spinner"></span> Scraping ads for <strong>"${escHtml(query)}"</strong>...
+    `);
+
+    // Poll for result
+    pollTimer = setInterval(() => pollJob(data.jobId, query), 3000);
+    await pollJob(data.jobId, query);
+  } catch (err) {
+    showStatus('failed', `Error: ${escHtml(err.message)}`);
+    resetBtn();
+  }
+});
+
+async function pollJob(jobId, query) {
+  try {
+    const res = await fetch(`/api/jobs/${jobId}`);
+    const job = await res.json();
+
+    if (job.status === 'running' || job.status === 'pending') {
+      showStatus('running', `
+        <span class="spinner"></span> <strong>Running</strong> — "${escHtml(query)}"
+        <br/><small style="color:#666">Job ID: ${jobId} — polling every 3s...</small>
+      `);
+      return;
+    }
+
+    clearInterval(pollTimer);
+    resetBtn();
+    await loadJobs();
+
+    if (job.status === 'done') {
+      const r = job.result;
+      showStatus('done', buildResultHTML(r, query, jobId));
+    } else {
+      showStatus('failed', `<strong>Failed:</strong> ${escHtml(job.error || 'Unknown error')}`);
+    }
+  } catch (err) {
+    clearInterval(pollTimer);
+    resetBtn();
+    showStatus('failed', `Poll error: ${escHtml(err.message)}`);
+  }
+}
+
+function buildResultHTML(r, query, jobId) {
+  let html = `
+    <strong style="color:#166534">Research complete for "${escHtml(query)}"</strong>
+    <div class="result-stats">
+      <div class="stat"><div class="value">${r.adsFound}</div><div class="label">Ads Found</div></div>
+      <div class="stat"><div class="value">${r.duplicatesRemoved}</div><div class="label">Duplicates Removed</div></div>
+      <div class="stat"><div class="value">${r.uniqueAds}</div><div class="label">Unique Ads</div></div>
+      <div class="stat"><div class="value">${r.rowsAdded}</div><div class="label">Added to Sheet</div></div>
+    </div>
+  `;
+
+  if (r.sheetUrl) {
+    html += `<a href="${escHtml(r.sheetUrl)}" target="_blank" class="sheet-link">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 2l5 5h-5V4zM6 20V4h5v7h7v9H6z"/></svg>
+      Open Google Sheet
+    </a>`;
+  }
+
+  if (r.preview && r.preview.length > 0) {
+    html += `<br/><strong>Preview (first ${r.preview.length} ads):</strong>
+    <div style="overflow-x:auto;margin-top:8px">
+    <table class="preview-table">
+      <thead><tr>
+        <th>Page</th><th>Ad Copy</th><th>Headline</th><th>CTA</th><th>Platform</th><th>Start Date</th>
+      </tr></thead><tbody>`;
+
+    for (const ad of r.preview) {
+      html += `<tr>
+        <td title="${escHtml(ad.pageName)}">${escHtml(ad.pageName)}</td>
+        <td title="${escHtml(ad.adCopy)}">${escHtml(ad.adCopy.substring(0, 60))}${ad.adCopy.length > 60 ? '...' : ''}</td>
+        <td title="${escHtml(ad.headline)}">${escHtml(ad.headline)}</td>
+        <td><span class="tag">${escHtml(ad.cta || '-')}</span></td>
+        <td>${escHtml(ad.platform)}</td>
+        <td>${escHtml(ad.startDate)}</td>
+      </tr>`;
+    }
+    html += '</tbody></table></div>';
+  }
+
+  if (r.message) {
+    html += `<p style="color:#666;margin-top:10px">${escHtml(r.message)}</p>`;
+  }
+
+  return html;
+}
+
+async function loadJobs() {
+  try {
+    const res = await fetch('/api/jobs');
+    const data = await res.json();
+    const card = document.getElementById('jobsCard');
+    const list = document.getElementById('jobsList');
+
+    if (data.jobs && data.jobs.length > 0) {
+      card.style.display = 'block';
+      list.innerHTML = data.jobs.slice(0, 10).map((j) => `
+        <li onclick="viewJob('${j.id}')">
+          <span class="dot ${j.status}"></span>
+          <span><strong>${escHtml(j.query)}</strong> <em>(${j.type})</em></span>
+          <span style="margin-left:auto;color:#999;font-size:0.8rem">${j.status} · ${timeAgo(j.createdAt)}</span>
+        </li>
+      `).join('');
+    }
+  } catch {}
+}
+
+function viewJob(id) {
+  fetch(`/api/jobs/${id}`)
+    .then(r => r.json())
+    .then(job => {
+      if (job.status === 'done') {
+        showStatus('done', buildResultHTML(job.result, job.query, id));
+      } else if (job.status === 'failed') {
+        showStatus('failed', `<strong>Failed:</strong> ${escHtml(job.error)}`);
+      } else {
+        showStatus(job.status, `Job <strong>${id}</strong> is ${job.status}`);
+      }
+    });
+}
+
+function showStatus(type, html) {
+  statusBox.className = `status-box show ${type}`;
+  statusBox.innerHTML = html;
+}
+
+function resetBtn() {
+  submitBtn.disabled = false;
+  submitBtn.innerHTML = `
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    Start Research`;
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function timeAgo(iso) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  return `${Math.floor(mins/60)}h ago`;
+}
+
+loadJobs();
+</script>
+</body>
+</html>
