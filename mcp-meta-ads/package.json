@@ -1,0 +1,29 @@
+{
+  "name": "mcp-meta-ads",
+  "version": "1.0.0",
+  "description": "MCP server for Meta Ads (Facebook/Instagram) — manage campaigns, ad sets, ads, and pull performance insights via Claude",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "mcp-meta-ads": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "axios": "^1.7.7",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "tsx": "^4.19.2",
+    "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
